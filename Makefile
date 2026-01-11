@@ -5,7 +5,7 @@ CXX      := g++
 # -std=c++17: Required for <filesystem>
 # -Iinclude: Tells compiler to look for headers in 'include' folder
 CXXFLAGS := -std=c++17 -Iinclude -Wall -g
-# -lwinmm: Links the Windows Multimedia library (Critical for MCI  )
+# -lwinmm: Links the Windows Multimedia library (Critical for MCI)
 LDFLAGS  := -lwinmm
 
 # ==========================================

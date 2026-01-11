@@ -18,6 +18,7 @@ public:
   bool isEmpty() const;
   Song getCurrentSong();
   void playNext();
+  void shuffleQueue();
   void printQueue();
 };
 

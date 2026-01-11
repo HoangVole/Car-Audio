@@ -3,70 +3,90 @@
 #include <limits>
 
 int main() {
-  MusicPlayer player;
+    MusicPlayer player;
 
-  std::string path;
-  std::cout << "Enter Music Folder Path (use / slashes): ";
-  std::getline(std::cin, path);
+    // Relative path to "music" folder
+    std::string path = "music";
 
-  player.initialize(path);
 
-  int choice = 0;
-  while (choice != 9) {
-    std::cout << "\n=== MENU ===\n";
-    std::cout << "1. Show Library\n";
-    std::cout << "2. Play ID\n";
-    std::cout << "3. Smart Playlist (BFS)\n";
-    std::cout << "4. Next\n";
-    std::cout << "5. Previous\n";
-    std::cout << "6. Set Volume\n";
-    std::cout << "9. Exit\n";
-    std::cout << "Select: ";
-    std::cin >> choice;
+    std::cout << "Loading music from: " << path << "\n";
+    player.initialize(path);
 
-    if (std::cin.fail()) {
-      std::cin.clear();
-      std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-      continue;
-    }
+    bool running = true;
+    while (running) {
+        int choice;
+        std::cout << "\n=== MENU ===\n";
+        std::cout << "1. Library\n";
+        std::cout << "2. Find Song\n";
+        std::cout << "3. PlaybackQueue\n";
+        std::cout << "4. Add Song to Queue\n";
+        std::cout << "5. Shuffle \n";
+        std::cout << "6. Smart Playlist\n";
+        std::cout << "7. Play song\n";
+        std::cout << "8. Next\n";
+        std::cout << "9. Previous\n";
+        std::cout << "10. Set Volume\n";
+        std::cout << "11. Exit\n";
+        std::cout << "Select: ";
+        std::cin >> choice;
 
-    switch (choice) {
-    case 1:
-      player.showLibrary();
-      break;
-    case 2: {
-      int id;
-      std::cout << "ID: ";
-      std::cin >> id;
-      player.playSongById(id);
-      break;
+        if(std::cin.fail()) {
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            continue;
+        }
+
+        switch(choice) {
+            case 1: player.showLibrary(); break;
+            case 7: {
+                int id;
+                std::cout << "ID: "; std::cin >> id;
+                player.playSongById(id);
+                break;
+            }
+            case 6: {
+                int id, size;
+                std::cout << "Start ID: "; std::cin >> id;
+                std::cout << "Size: "; std::cin >> size;
+                player.generateSmartPlaylist(id, size);
+                break;
+            }
+            case 8: player.next(); break;
+            case 9: player.previous(); break;
+            case 10: {
+                int vol;
+                std::cout << "Volume (0-100): "; std::cin >> vol;
+                player.setVolume(vol);
+                break;
+            }
+            case 11: std::cout << "Exiting...\n"; running = false; break;
+            case 5: player.shuffleQueue(); break;
+            case 4: {
+                int id;
+                std::cout << "ID to Add: "; std::cin >> id;
+                player.addSongToQueue(id);
+                break;
+            }
+            case 3: player.showQueue(); break;
+            case 2: {
+                int subChoice;
+                std::cout << "Find by:\n1. ID\n2. Name/Artist\nChoice: ";
+                std::cin >> subChoice;
+
+                if (subChoice == 1) {
+                    int id;
+                    std::cout << "Enter ID: "; std::cin >> id;
+                    player.findAndShowSong(id);
+                 } else if (subChoice == 2) {
+                    std::string q;
+                    std::cout << "Enter text: ";
+                    std::cin.ignore();
+                    std::getline(std::cin, q);
+                    player.searchSongs(q);
+                 }
+                 break;
+            }
+        }
     }
-    case 3: {
-      int id, size;
-      std::cout << "Start ID: ";
-      std::cin >> id;
-      std::cout << "Size: ";
-      std::cin >> size;
-      player.generateSmartPlaylist(id, size);
-      break;
-    }
-    case 4:
-      player.next();
-      break;
-    case 5:
-      player.previous();
-      break;
-    case 6: {
-      int vol;
-      std::cout << "Volume (0-100): ";
-      std::cin >> vol;
-      player.setVolume(vol);
-      break;
-    }
-    case 9:
-      std::cout << "Exiting...\n";
-      break;
-    }
-  }
-  return 0;
+    return 0;
 }

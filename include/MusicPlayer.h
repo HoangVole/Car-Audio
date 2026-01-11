@@ -17,6 +17,7 @@ private:
   ShuffleManager shuffle;
 
   Song currentSong;
+  void playSongInternal(const Song& song);
 
 public:
   MusicPlayer();
@@ -24,8 +25,10 @@ public:
 
   // Core Functions
   void playSongById(int id);
+  void addSongToQueue(int id);
   void next();
   void previous();
+  void shuffleQueue();
   void pause();
   void resume();
 
@@ -36,6 +39,9 @@ public:
   void generateSmartPlaylist(int startSongID, int maxSize);
 
   void showLibrary();
+  void showQueue() { queue.printQueue(); }
+  void searchSongs(const std::string& query);
+  void findAndShowSong(int id);
 };
 
 #endif

@@ -24,6 +24,7 @@ private:
 
   // Helper to read ID3v1 tags from binary file
   void readID3v1Tags(Song &song);
+  void readID3v2Tags(Song &song);
 
 public:
   void loadSongsFromDirectory(const std::string &directoryPath);
@@ -32,6 +33,9 @@ public:
   Song *findSongByID(int id);
   Song *findSongByTitle(const std::string &title);
   std::vector<Song *> getSongsByArtist(const std::string &artist) const;
+
+  // Search by substring (Title or Artist, Case-Insensitive)
+  std::vector<Song *> searchSongs(const std::string &query) const;
 
   // Helper for BFS (Part 4)
   std::vector<Song *> getSongsByAlbum(const std::string &album) const;
