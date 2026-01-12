@@ -27,6 +27,9 @@ int main() {
         std::cout << "9. Previous\n";
         std::cout << "10. Set Volume\n";
         std::cout << "11. Exit\n";
+        std::cout << "12. Remove Song from Queue\n";
+        std::cout << "13. Pause\n";
+        std::cout << "14. Resume\n";
         std::cout << "Select: ";
         std::cin >> choice;
 
@@ -67,6 +70,14 @@ int main() {
                 player.addSongToQueue(id);
                 break;
             }
+            case 12: {
+                int id;
+                std::cout << "ID to Remove: "; std::cin >> id;
+                player.removeSongFromQueue(id);
+                break;
+            }
+            case 13: player.pause(); break;
+            case 14: player.resume(); break;
             case 3: player.showQueue(); break;
             case 2: {
                 int subChoice;

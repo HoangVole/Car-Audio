@@ -32,6 +32,11 @@ TARGET   := $(BIN_DIR)/MusicApp.exe
 # Default target (runs when you type 'make')
 all: create_dirs $(TARGET)
 
+# Run the application
+run: all
+	@echo "Running Application..."
+	@$(TARGET)
+
 # Linking: Combines all object files into the .exe
 $(TARGET): $(OBJECTS)
 	@echo "Linking..."

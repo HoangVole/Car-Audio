@@ -16,6 +16,9 @@ public:
 
   // Set volume from 0 to 100
   void setVolume(int level);
+
+  // Get current playback status (playing, stopped, paused)
+  std::string getStatus();
 };
 
 #endif

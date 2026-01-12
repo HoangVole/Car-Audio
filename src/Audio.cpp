@@ -45,3 +45,9 @@ void AudioEngine::setVolume(int level) {
       "setaudio mp3 volume to " + std::to_string(currentVolume);
   mciSendStringA(command.c_str(), NULL, 0, NULL);
 }
+
+std::string AudioEngine::getStatus() {
+    char status[128];
+    mciSendStringA("status mp3 mode", status, sizeof(status), NULL);
+    return std::string(status);
+}

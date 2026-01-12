@@ -4,7 +4,7 @@
 #include <random>
 #include <set>
 #include <vector>
-
+#include "Song.h"
 
 class ShuffleManager {
 private:
@@ -15,6 +15,11 @@ public:
   bool isSongPlayed(int id);
   void markAsPlayed(int id);
   void resetCycle();
+  
+  // New method to implement the requested logic
+  // Returns a shuffled list of songs, strictly respecting the played history.
+  // If all songs in input have been played, it resets the cycle and returns a fresh shuffle of all input.
+  std::vector<Song> getShuffledList(const std::vector<Song>& songs);
 
   // Helper to shuffle a vector
   template <typename T> void shuffleList(std::vector<T> &list) {

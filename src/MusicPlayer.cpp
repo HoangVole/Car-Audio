@@ -2,8 +2,75 @@
 #include <iostream>
 #include <queue> // For BFS
 #include <set>   // For BFS visited
+#include <windows.h> // Ensure Windows.h is available
 
-MusicPlayer::MusicPlayer() : currentSong{0, "", "", "", 0, ""} {}
+// Wrapper function to bridge C-style ThreadProc with C++ member function
+DWORD WINAPI MusicPlayer::MonitorPlaybackWrapper(LPVOID lpParam) {
+    MusicPlayer* player = static_cast<MusicPlayer*>(lpParam);
+    player->monitorPlayback();
+    return 0;
+}
+
+MusicPlayer::MusicPlayer() 
+    : currentSong{0, "", "", "", 0, ""}, 
+      isMonitoring(false), 
+      stopThread(false) 
+{
+    // Initialize Critical Section (Mutex substitution)
+    InitializeCriticalSection(&playerMutex);
+
+    // Start background thread using Windows API
+    monitorThread = CreateThread(
+        NULL,                   // default security attributes
+        0,                      // use default stack size  
+        MonitorPlaybackWrapper, // thread function name
+        this,                   // argument to thread function 
+        0,                      // use default creation flags 
+        NULL);                  // returns the thread identifier 
+}
+
+MusicPlayer::~MusicPlayer() {
+    stopThread = true;
+    
+    // Wait for thread to finish
+    if (monitorThread) {
+        WaitForSingleObject(monitorThread, INFINITE);
+        CloseHandle(monitorThread);
+    }
+    
+    // Cleanup Critical Section
+    DeleteCriticalSection(&playerMutex);
+}
+
+void MusicPlayer::monitorPlayback() {
+    while (!stopThread) {
+        if (isMonitoring) {
+            std::string status = audio.getStatus();
+            
+            // Note: MCI returns "stopped" when finished.
+            if (status.find("stopped") != std::string::npos) {
+                 
+                 // Previously we had duplication here. Now cleaned up.
+                 
+                 // Lock critical section
+                 EnterCriticalSection(&playerMutex);
+                 
+                 // Check again inside lock if needed, but 'isMonitoring' is atomic.
+                 // However, we want to prevent multiple triggers.
+                 bool wasMonitoring = isMonitoring.exchange(false);
+                 
+                 LeaveCriticalSection(&playerMutex);
+
+                 if (wasMonitoring) {
+                    std::cout << "\n[Auto-Advance] Song finished. Playing next...\n";
+                    next(); 
+                 }
+            }
+        }
+        Sleep(200); // Windows API Sleep (milliseconds)
+    }
+}
+
 
 void MusicPlayer::initialize(const std::string &folderPath) {
   library.loadSongsFromDirectory(folderPath);
@@ -27,6 +94,12 @@ void MusicPlayer::playSongInternal(const Song& song) {
   currentSong = song;
   std::cout << "Now Playing: " << currentSong.toString() << "\n";
   audio.play(currentSong.filePath);
+  
+  // Notify Shuffle Manager
+  queue.onSongPlayed(currentSong.id);
+
+  // Enable monitoring for auto-advance
+  isMonitoring = true;
 }
 
 void MusicPlayer::playSongById(int id) {
@@ -36,11 +109,18 @@ void MusicPlayer::playSongById(int id) {
     return;
   }
 
-  // User Action: Play specific song -> Clear queue, add this song, play it
-  queue.clear();
-  queue.addSong(*s);
-
-  playSongInternal(*s);
+  // FIX: Clear queue logic
+  if (queue.contains(id)) {
+      // If already in queue, just move to front (or play it)
+      queue.addSongToFront(*s);
+  } else {
+      // If NOT in queue, clear everything and start fresh
+      queue.clear();
+      queue.addSong(*s);
+  }
+  
+  // Implicitly, addSong or addSongToFront sets currentTrack
+  playSongInternal(queue.getCurrentSong());
 }
 
 void MusicPlayer::addSongToQueue(int id) {
@@ -53,36 +133,44 @@ void MusicPlayer::addSongToQueue(int id) {
     std::cout << "Added to queue: " << s->title << "\n";
 }
 
+void MusicPlayer::removeSongFromQueue(int id) {
+    queue.removeSong(id);
+}
+
 void MusicPlayer::next() {
   // 1. Check Play Next Queue (History PlayNext feature)
   if (history.hasPlayNext()) {
     Song s = history.getNextMarkedSong();
-    playSongInternal(s); // Just play it, don't mess with main queue
+    playSongInternal(s); 
     return;
   }
 
   // 2. Check Standard Queue
-  // The current song is usually at the front of the queue (or just finished).
-  // We pop it to get to the next one.
-  queue.playNext();
+  queue.playNext(); // Advance iterator
 
-  if (!queue.isEmpty()) {
+  if (queue.hasCurrent()) {
     Song s = queue.getCurrentSong();
     playSongInternal(s);
   } else {
-    std::cout << "Queue empty.\n";
+    std::cout << "Queue finished.\n";
     audio.stop();
+    isMonitoring = false; // Stop monitoring since nothing is playing
   }
 }
 
 void MusicPlayer::previous() {
-  if (history.hasHistory()) {
-    Song s = history.getPreviousSong();
-    // For previous, we typically just play it.
-    // Complexity: Should we restore the queue?
-    // For now, just play the song directly.
-    playSongInternal(s);
-  }
+    // 1. Check if we can go back in the current PlaybackQueue
+    if (queue.hasPrevious()) {
+        queue.playPrevious();
+        Song s = queue.getCurrentSong();
+        playSongInternal(s);
+    } else {
+        // If no previous song, restart current song
+        if (currentSong.id != 0) {
+            std::cout << "Restarting current song...\n";
+            playSongInternal(currentSong);
+        }
+    }
 }
 
 void MusicPlayer::shuffleQueue() {
@@ -131,7 +219,10 @@ void MusicPlayer::generateSmartPlaylist(int startSongID, int maxSize) {
     }
   }
   queue.printQueue();
-  playSongById(startNode->id);
+  // Start playing from the beginning of the generated queue
+  if (queue.hasCurrent()) {
+      playSongInternal(queue.getCurrentSong());
+  }
 }
 
 void MusicPlayer::showLibrary() {
@@ -163,5 +254,11 @@ void MusicPlayer::findAndShowSong(int id) {
 }
 
 // Simple wrappers
-void MusicPlayer::pause() { audio.pause(); }
-void MusicPlayer::resume() { audio.resume(); }
+void MusicPlayer::pause() { 
+    audio.pause(); 
+    isMonitoring = false; // Don't auto-advance when paused
+}
+void MusicPlayer::resume() { 
+    audio.resume(); 
+    isMonitoring = true; // Resume monitoring
+}
