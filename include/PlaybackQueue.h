@@ -22,7 +22,6 @@ public:
   void clear();
   bool isEmpty() const;
   bool hasCurrent() const;               // New: Check if currentTrack is valid
-  bool contains(int songID) const;       // New: Check if song is in queue
   
   Song getCurrentSong();
   void playNext();                       // Advance iterator

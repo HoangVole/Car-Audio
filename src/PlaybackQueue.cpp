@@ -61,15 +61,6 @@ bool PlaybackQueue::hasCurrent() const {
     return currentTrack != queue.end();
 }
 
-bool PlaybackQueue::contains(int songID) const {
-    for (const auto& song : queue) {
-        if (song.id == songID) {
-            return true;
-        }
-    }
-    return false;
-}
-
 Song PlaybackQueue::getCurrentSong() {
   if (hasCurrent())
     return *currentTrack;

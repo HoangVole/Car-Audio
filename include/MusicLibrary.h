@@ -12,6 +12,9 @@ class MusicLibrary {
 private:
   // PART 1: Main Storage (std::vector)
   // PART 1: Storing the main library
+  // Justification: std::vector provides fast random access (O(1)) and efficient
+  // memory layout. Since the library is loaded once at startup, we don't need
+  // efficient insertions/deletions.
   std::vector<Song> songs;
 
   // PART 2: Fast Lookups

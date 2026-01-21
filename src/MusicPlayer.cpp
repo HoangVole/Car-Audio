@@ -109,17 +109,11 @@ void MusicPlayer::playSongById(int id) {
     return;
   }
 
-  // FIX: Clear queue logic
-  if (queue.contains(id)) {
-      // If already in queue, just move to front (or play it)
-      queue.addSongToFront(*s);
-  } else {
-      // If NOT in queue, clear everything and start fresh
-      queue.clear();
-      queue.addSong(*s);
-  }
+  // User Action: Play specific song which automatically gets added to PlaybackQueue
+  // and pops in the first position.
+  queue.addSongToFront(*s);
   
-  // Implicitly, addSong or addSongToFront sets currentTrack
+  // Implicitly, addSongToFront sets currentTrack to this song.
   playSongInternal(queue.getCurrentSong());
 }
 
